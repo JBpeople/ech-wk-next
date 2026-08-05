@@ -1,0 +1,79 @@
+name: Windows Build
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build Windows portable app
+    runs-on: windows-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v6
+
+      - name: Set up Go
+        uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v6
+        with:
+          version: 11.9.0
+          run_install: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: frontend/pnpm-lock.yaml
+
+      - name: Build frontend
+        working-directory: frontend
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm build
+
+      - name: Test and inspect Go code
+        env:
+          CI: "true"
+        run: |
+          go mod download
+          go test ./...
+          go vet ./...
+
+      - name: Build Windows executable
+        run: |
+          New-Item -ItemType Directory -Force build/bin | Out-Null
+          go build -trimpath -tags "desktop,production" -ldflags "-H windowsgui -s -w" -o build/bin/ECHWorkersNext.exe .
+
+      - name: Create portable package
+        run: |
+          $packageDir = "build/package/ECHWorkersNext"
+          New-Item -ItemType Directory -Force $packageDir | Out-Null
+          Copy-Item build/bin/ECHWorkersNext.exe $packageDir
+          Copy-Item README.md $packageDir
+          Compress-Archive -Path "$packageDir/*" -DestinationPath build/package/ECHWorkersNext-windows-amd64.zip -Force
+
+      - name: Upload Windows artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: ECHWorkersNext-windows-amd64
+          path: build/package/ECHWorkersNext-windows-amd64.zip
+          if-no-files-found: error
+          retention-days: 14
