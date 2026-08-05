@@ -4,6 +4,8 @@ on:
   push:
     branches:
       - main
+    tags:
+      - "v*"
   pull_request:
   workflow_dispatch:
 
@@ -77,3 +79,31 @@ jobs:
           path: build/package/ECHWorkersNext-windows-amd64.zip
           if-no-files-found: error
           retention-days: 14
+
+
+  release:
+    name: Publish GitHub release
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: Download Windows package
+        uses: actions/download-artifact@v8
+        with:
+          name: ECHWorkersNext-windows-amd64
+          path: release
+
+      - name: Create or update release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="${{ github.ref_name }}"
+          asset="release/ECHWorkersNext-windows-amd64.zip"
+          if gh release view "$tag" --repo "${{ github.repository }}" >/dev/null 2>&1; then
+            gh release upload "$tag" "$asset" --clobber --repo "${{ github.repository }}"
+          else
+            gh release create "$tag" "$asset" --verify-tag --generate-notes --title "ECH Workers Next $tag" --repo "${{ github.repository }}"
+          fi

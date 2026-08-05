@@ -23,14 +23,12 @@
 
 ## 下载
 
-项目通过 GitHub Actions 自动生成 Windows x64 绿色版：
+推荐直接从 [Releases](https://github.com/JBpeople/ech-wk-next/releases/latest) 下载最新的 Windows x64 绿色版：
 
-1. 打开仓库的 [Windows Build](https://github.com/JBpeople/ech-wk-next/actions/workflows/windows-build.yml) 页面。
-2. 选择最新一次成功的构建。
-3. 在 Artifacts 区域下载 `ECHWorkersNext-windows-amd64`。
-4. 解压并运行 `ECHWorkersNext.exe`，无需安装。
+1. 下载 `ECHWorkersNext-windows-amd64.zip`。
+2. 解压并运行 `ECHWorkersNext.exe`，无需安装。
 
-Actions 构建产物默认保留 14 天。
+每次推送 `v*` 版本标签时，GitHub Actions 会自动编译并发布 Release。普通 `main` 构建也会上传保留 14 天的 Actions Artifact。
 
 ## 快速开始
 
@@ -97,6 +95,15 @@ build\bin\ECHWorkersNext.exe
 - 在 GitHub Actions 页面手动触发
 
 工作流会构建前端、运行 Go 测试和 `go vet`、编译带图标的 Windows x64 EXE，并上传绿色版 ZIP。
+
+发布新版本时创建并推送版本标签：
+
+```powershell
+git tag v0.1.0
+git push origin v0.1.0
+```
+
+标签构建成功后，工作流会自动创建对应的 GitHub Release、生成更新说明并上传 `ECHWorkersNext-windows-amd64.zip`。
 
 ## 项目结构
 
