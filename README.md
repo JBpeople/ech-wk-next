@@ -1,42 +1,85 @@
 # ECH Workers Next
 
-面向 Windows 的 ECH Workers 桌面客户端重写版。Go 核心和桌面界面集成在同一个程序中，不再依赖 Python GUI 或外部核心进程。
+[![Windows Build](https://github.com/JBpeople/ech-wk-next/actions/workflows/windows-build.yml/badge.svg)](https://github.com/JBpeople/ech-wk-next/actions/workflows/windows-build.yml)
 
-## 当前功能
+面向 Windows 的 ECH Workers 绿色桌面客户端。项目使用 Go + Wails + React 构建，将代理核心、规则分流、节点管理和桌面界面集成在同一个 EXE 中，不依赖 Python GUI 或单独的核心进程。
+
+![ECH Workers Next 概览界面](docs/pics/ScreenShot.png)
+
+## 功能
 
 - 类 Clash 的桌面界面：概览、节点、规则、连接、日志和设置
 - HTTP 与 SOCKS5 混合代理入口
 - `Rule / Global / Direct` 三种运行模式
-- 有序分流规则：`DOMAIN`、`DOMAIN-SUFFIX`、`DOMAIN-KEYWORD`、`IP-CIDR`、`IP-CIDR6`、`GEOIP,CN` 和 `MATCH`
-- `ECH / DIRECT / REJECT` 三种规则动作
-- 多 Worker 节点管理与延迟测试
+- 支持 `DOMAIN`、`DOMAIN-SUFFIX`、`DOMAIN-KEYWORD`、`IP-CIDR`、`IP-CIDR6`、`GEOIP,CN` 和 `MATCH` 规则
+- 支持 `ECH / DIRECT / REJECT` 三种规则动作
+- 多 ECH Worker 节点管理、切换与延迟测试
 - 活动连接、规则命中和上下行流量统计
 - Windows 系统代理备份、设置与恢复
 - Windows 开机启动
-- 关闭窗口后最小化到 Windows 托盘，托盘菜单可显示窗口、启动/停止代理或退出程序
+- 关闭窗口后隐藏到系统托盘
+- 托盘菜单支持显示窗口、启动/停止代理及退出程序
 - 与原 `_worker.js` WebSocket 协议兼容
 
-## 暂未包含
+## 下载
 
-- TUN 模式
-- 通用 UDP 转发
-- 策略组、自动选优与规则订阅
+项目通过 GitHub Actions 自动生成 Windows x64 绿色版：
 
-这些功能建议在 Windows 首版稳定后逐步加入。
+1. 打开仓库的 [Windows Build](https://github.com/JBpeople/ech-wk-next/actions/workflows/windows-build.yml) 页面。
+2. 选择最新一次成功的构建。
+3. 在 Artifacts 区域下载 `ECHWorkersNext-windows-amd64`。
+4. 解压并运行 `ECHWorkersNext.exe`，无需安装。
 
-## 构建环境
+Actions 构建产物默认保留 14 天。
+
+## 快速开始
+
+1. 打开“节点”，填写 Worker 地址，例如 `your-worker.workers.dev:443`。
+2. 根据服务端配置填写 Token、优选 IP、自定义 DoH 和 ECH 域名。
+3. 打开“规则”，确认最后存在一条 `MATCH,ECH` 兜底规则。
+4. 点击左下角“启动服务”。
+5. 根据需要开启右上角“系统代理”。
+
+默认混合代理监听地址为：
+
+```text
+127.0.0.1:30000
+```
+
+## 绿色便携模式
+
+程序不会安装到系统目录。首次运行时会在 EXE 旁创建 `data` 文件夹：
+
+```text
+ECHWorkersNext.exe
+data\
+  config.json
+  system-proxy-backup.json
+  rules\
+    chn_ip.txt
+    chn_ip_v6.txt
+```
+
+迁移到另一台电脑时，请同时复制 `ECHWorkersNext.exe` 和 `data` 文件夹。
+
+如果 `data\config.json` 尚不存在，程序会尝试从旧版 `%APPDATA%\ECHWorkersNext` 复制已有配置；旧配置不会被删除。
+
+> `config.json` 中可能包含 Worker Token。`data\` 已加入 Git 忽略列表，请勿手动将个人配置提交到公开仓库。
+
+## 本地构建
+
+### 环境要求
 
 - Windows 10/11 x64
 - Go 1.23 或更新版本
-- Node.js、pnpm
-- Microsoft Edge WebView2 Runtime（Windows 10/11 通常已安装）
-
-## 构建
+- Node.js 22
+- pnpm 11
+- Microsoft Edge WebView2 Runtime（Windows 10/11 通常已经安装）
 
 在 PowerShell 中运行：
 
 ```powershell
-.\build.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File .\build.ps1
 ```
 
 生成文件：
@@ -45,46 +88,38 @@
 build\bin\ECHWorkersNext.exe
 ```
 
-## GitHub Actions
+## 自动构建
 
-仓库包含 `.github/workflows/windows-build.yml`。推送到 `main`、创建 Pull Request 或手动触发工作流时，会自动：
+`.github/workflows/windows-build.yml` 会在以下情况自动运行：
 
-1. 安装锁定版本的前端依赖并构建界面。
-2. 运行 Go 测试和 `go vet`。
-3. 编译带应用图标的 Windows x64 EXE。
-4. 打包并上传 `ECHWorkersNext-windows-amd64.zip`，可在对应 Actions 运行页面的 Artifacts 区域下载。
+- 推送到 `main` 分支
+- 创建或更新 Pull Request
+- 在 GitHub Actions 页面手动触发
 
-`data\`、`build\bin\`、本地工具链与缓存均被 Git 忽略，不会提交节点 Token 或个人配置。
-
-## 首次使用
-
-1. 打开“节点”，填写 Worker 地址，例如 `your-worker.workers.dev:443`。
-2. 如有 Token、优选 IP 或自定义 DoH，一并填写后保存。
-3. 打开“规则”，检查最后一条为 `MATCH,ECH`。
-4. 点击左下角“启动服务”。
-5. 开启右上角“系统代理”。
-
-程序采用绿色便携模式，无需安装。首次使用 `GEOIP,CN` 时，核心会下载中国 IPv4/IPv6 地址数据。配置、规则数据和系统代理备份统一保存在 EXE 旁边：
-
-```text
-ECHWorkersNext.exe
-data\
-  config.json
-  system-proxy-backup.json
-  rules\
-```
-
-迁移自旧版本时，如果 `data\config.json` 尚不存在，程序会自动从 `%APPDATA%\ECHWorkersNext` 复制现有配置；旧文件会保留，不会删除。
+工作流会构建前端、运行 Go 测试和 `go vet`、编译带图标的 Windows x64 EXE，并上传绿色版 ZIP。
 
 ## 项目结构
 
 ```text
 frontend/                 React + TypeScript 桌面界面
-internal/config/          配置模型与持久化
+internal/config/          配置模型与便携持久化
 internal/core/            应用生命周期和核心编排
 internal/proxy/           HTTP/SOCKS5 混合代理
 internal/routing/         有序规则引擎与 GEOIP 数据
 internal/transport/ech/   ECH + WebSocket Worker 出站
 internal/sysproxy/        Windows 系统代理管理
 internal/telemetry/       活动连接和流量统计
+internal/tray/            Windows 系统托盘
+build/windows/            Windows 图标资源
 ```
+
+## 计划
+
+- TUN 模式
+- 通用 UDP 转发
+- 策略组与自动选优
+- 规则订阅
+
+## 说明
+
+本项目仍处于 Windows 首版开发阶段。使用系统代理前，请确认节点和分流规则配置正确；退出程序时会尝试恢复启动前的系统代理设置。
