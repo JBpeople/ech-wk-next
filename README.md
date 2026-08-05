@@ -127,6 +127,14 @@ build/windows/            Windows 图标资源
 - 策略组与自动选优
 - 规则订阅
 
+## 参考与致谢
+
+本项目的早期功能设计、ECH Worker 客户端行为及 `_worker.js` 协议兼容实现参考了 [byJoey/ech-wk](https://github.com/byJoey/ech-wk)，感谢原作者及贡献者提供的开源项目与实现思路。
+
+ECH Workers Next 是面向 Windows、使用 Go + Wails + React 重新实现的独立项目，并非原项目的官方版本或官方分支。
+
+`GEOIP,CN` 使用的中国 IPv4/IPv6 地址数据来自 [mayaxcn/china-ip-list](https://github.com/mayaxcn/china-ip-list)。
+
 ## 说明
 
 本项目仍处于 Windows 首版开发阶段。使用系统代理前，请确认节点和分流规则配置正确；退出程序时会尝试恢复启动前的系统代理设置。
